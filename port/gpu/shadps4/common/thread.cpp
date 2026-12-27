@@ -240,6 +240,11 @@ void AccurateTimer::End() {
     auto now = std::chrono::high_resolution_clock::now();
     total_wait +=
         target_interval - std::chrono::duration_cast<std::chrono::nanoseconds>(now - start_time);
+    // After a stutter, do not replay every missed tick back to back: games that advance their
+    // clock by screen refreshes would run fast until the backlog is gone. Keep at most one.
+    if (total_wait < -target_interval) {
+        total_wait = -target_interval;
+    }
 }
 
 std::string GetCurrentThreadName() {

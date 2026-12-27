@@ -288,6 +288,9 @@ uintptr_t runtime_resolve(const char *name, int is_data) {
     /* Before runtime_tlg: its Audio3d entries are placeholders kept for TLG-only builds. */
     uintptr_t gr2_audio3d = runtime_gr2_audio3d_resolve(name);
     if (gr2_audio3d) return gr2_audio3d;
+    uintptr_t runtime_ngs2_resolve(const char *name);   /* real audio mixer, before the silent placeholder */
+    uintptr_t ngs2 = runtime_ngs2_resolve(name);
+    if (ngs2) return ngs2;
     uintptr_t tlg = runtime_tlg_resolve(name);
     if (tlg) return tlg;
     uintptr_t gr2 = runtime_gr2_resolve(name);
@@ -300,6 +303,9 @@ uintptr_t runtime_resolve(const char *name, int is_data) {
     if (gr2_json) return gr2_json;
     uintptr_t infamous = runtime_infamous_resolve(name);
     if (infamous) return infamous;
+    uintptr_t runtime_oppw3_resolve(const char *name);
+    uintptr_t oppw3 = runtime_oppw3_resolve(name);
+    if (oppw3) return oppw3;
     return tlggpu_resolve(name);
 }
 static const struct { const char *nid, *symbol; } import_names[]={

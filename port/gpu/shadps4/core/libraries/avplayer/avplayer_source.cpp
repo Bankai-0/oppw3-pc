@@ -139,6 +139,12 @@ AvPlayerStreamInfo AvPlayerSource::CreateStreamInfo(u32 stream_index) {
     AvPlayerStreamInfo info = {};
     const auto p_stream = m_avformat_context->streams[stream_index];
     info.type = CodecTypeToStreamType(p_stream->codecpar->codec_type);
+    {
+        const auto lang = av_dict_get(p_stream->metadata, "language", nullptr, 0);
+        std::printf("tlg-av: movie track %u: type=%d language=%s channels=%d rate=%d\n", stream_index,
+                    int(p_stream->codecpar->codec_type), lang ? lang->value : "?",
+                    p_stream->codecpar->ch_layout.nb_channels, p_stream->codecpar->sample_rate);
+    }
     info.start_time = 0; // start_time is currently unused and defaults to 0.
     info.duration = StreamDurationMillis(*m_avformat_context, *p_stream);
     const auto p_lang_node = av_dict_get(p_stream->metadata, "language", nullptr, 0);
@@ -205,6 +211,7 @@ bool AvPlayerSource::EnableStream(u32 stream_index) {
     }
     stream_index = m_streams[stream_index].ffmpeg_index;
     const auto stream = m_avformat_context->streams[stream_index];
+    std::printf("tlg-av: game enables track %u\n", stream_index);
     switch (stream->codecpar->codec_type) {
     case AVMediaType::AVMEDIA_TYPE_VIDEO: {
         m_video_stream_index = stream_index;

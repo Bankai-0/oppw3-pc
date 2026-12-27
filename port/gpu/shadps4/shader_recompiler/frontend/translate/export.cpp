@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <cstdlib>
 #include "shader_recompiler/frontend/translate/translate.h"
 #include "shader_recompiler/ir/position.h"
 #include "shader_recompiler/ir/reinterpret.h"
@@ -110,6 +111,16 @@ void Translator::ExportRenderTarget(const GcnInst& inst) {
             continue;
         }
         auto converted = ApplyWriteNumberConversion(ir, swizzled_comp, color_buffer.num_conversion);
+        // Guard for high-range (float) targets: one NaN or infinite pixel from an effect shader is
+        // spread by the bloom blur into a large white area. TLG_SANITIZE_COLOR=0 turns this off.
+        static const bool sanitize = [] {
+            const char* value = std::getenv("TLG_SANITIZE_COLOR");
+            return value == nullptr || value[0] != '0';
+        }();
+        if (sanitize && color_buffer.num_format == AmdGpu::NumberFormat::Float) {
+            const IR::F32 finite{ir.FPClamp(converted, ir.Imm32(-64000.f), ir.Imm32(64000.f))};
+            converted = IR::F32{ir.Select(ir.FPIsNan(converted), ir.Imm32(0.f), finite)};
+        }
         if (needs_unorm_fixup) {
             // FIXME: Fix-up for GPUs where float-to-unorm rounding is off from expected.
             converted = ir.FPSub(converted, ir.Imm32(1.f / 127500.f));

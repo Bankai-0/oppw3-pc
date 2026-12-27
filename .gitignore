@@ -1,36 +1,44 @@
-# Arquivos do jogo (copyright da Sony/genDESIGN): NUNCA versionar
+# Game files (copyrighted): NEVER commit them
+/game/
 /dump/
-*.psarc
+*.elf
 *.bin
 *.prx
 *.sprx
 *.sfo
 *.plt
-# Exception: synthetic 448-byte x86 image for the ISA rewrite tests (upstream gow3_pc), no game code
+*.psarc
+# Exception: synthetic test images from the base project (no game code)
 !port/tests/data/isa_fixture.bin
-# Exception: synthetic red-zone test image and table (tests/test_red_zone.py --write), no game code
 !port/tests/data/red_zone_image.bin
 !port/tests/data/red_zone_table.bin
 
-# Ferramentas de terceiros (Ghidra, JDK, GhidraOrbis): instaladas localmente
+# Locally installed third-party tools and decompiler output
 /tools/
-
-# Saída bruta de descompilação (código derivado do jogo) e caches do REA/Ghidra
 analysis/raw/
 analysis/*.c
 *.rea-snapshot
 *.gpr
 *.rep/
 
-# Outros
-__pycache__/
-*.pyc
-.DS_Store
+# Launcher exe build and personal art (game artwork is copyrighted too)
+/build/
+/art/
+*.exe
+*.spec
 
-# Saídas de build do port e dados locais do jogo preparados
+# Build output, saves, settings, logs, bug reports
 port/out/
 port/pgo/
 port/user/
-/game/
 port/dist/
+port/tlg.ini
 /bench/
+logs/
+*.log
+*_log.txt
+*.zip
+.lf_done
+__pycache__/
+*.pyc
+.DS_Store
