@@ -39,7 +39,7 @@ Only tested on one PC (NVIDIA GeForce RTX 5060, Intel CPU). Later missions are u
 ## Install
 
 ```
-git clone --recursive -c core.autocrlf=false https://github.com/YOUR_NAME/oppw3-pc.git
+git clone --recursive -c core.autocrlf=false https://github.com/Bankai-0/oppw3-pc.git
 ```
 
 1. Double-click `Launch OPPW3.bat`, or run `BUILD_EXE.bat` once and open `OPPW3.exe`.
