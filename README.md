@@ -20,8 +20,7 @@ This project is not affiliated with or endorsed by Bandai Namco, Koei Tecmo, Toe
 |---|---|
 | Boot, menus, save loading | Works |
 | First mission | Finished on the developer's PC without a game-breaking bug |
-| Sound effects, battle voices | Work |
-| Video voices | Missing |
+| Sound effects, battle voices, video voices | Work |
 | Hit and charge effects | Large white flashes; some ground lighting missing |
 | Attack animations | Sometimes look too fast |
 | Online features | Not supported |

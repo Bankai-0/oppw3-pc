@@ -826,6 +826,22 @@ Frame AvPlayerSource::PrepareAudioFrame(GuestBuffer buffer, const AVFrame& frame
     const auto size = frame.ch_layout.nb_channels * frame.nb_samples * sizeof(u16);
     std::memcpy(p_buffer, frame.data[0], size);
 
+    // 5.1 movie tracks (order FL FR FC LFE BL BR) keep the voices on the centre channel. A game that
+    // plays only the front pair loses them, so fold the centre into left and right at -3 dB and
+    // silence the centre, which leaves a normal stereo downmix unchanged.
+    if (frame.ch_layout.nb_channels == 6) {
+        auto* samples = reinterpret_cast<std::int16_t*>(p_buffer);
+        for (int i = 0; i < frame.nb_samples; ++i) {
+            std::int16_t* s = samples + i * 6;
+            const int centre = (s[2] * 181) / 256; // 181/256 is about 0.707
+            for (int side = 0; side < 2; ++side) {
+                const int mixed = s[side] + centre;
+                s[side] = std::int16_t(mixed > 32767 ? 32767 : mixed < -32768 ? -32768 : mixed);
+            }
+            s[2] = 0;
+        }
+    }
+
     const auto stream_index = m_streams[m_audio_stream_index.value()].ffmpeg_index;
     const auto stream = m_avformat_context->streams[stream_index];
     const auto timestamp = FrameTimestampMillis(frame, stream->time_base);
