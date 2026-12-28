@@ -2,9 +2,7 @@
 
 Runs the PS4 version (CUSA01742) natively on Windows with Vulkan graphics. It is **early and buggy**, and bug reports are very welcome.
 
-**No game files are included, and none will be.** You need a decrypted dump of a copy you own. Please don't ask for game files.
-
-This project is not affiliated with or endorsed by Bandai Namco, Koei Tecmo, Toei Animation, Shueisha or Sony.
+**No game files are included, and none will be.** You need a decrypted dump of a copy you own. 
 
 ## Features
 
