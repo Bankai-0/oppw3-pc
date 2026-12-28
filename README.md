@@ -36,16 +36,6 @@ Only tested on one PC (NVIDIA GeForce RTX 5060, Intel CPU). Later missions are u
 * About 15 GB of free disk space
 * Your game dump: `eboot.elf` or `eboot.bin` (decrypted), `sce_module/`, `sce_sys/` and the game data
 
-## Install
-
-```
-git clone --recursive -c core.autocrlf=false https://github.com/Bankai-0/oppw3-pc.git
-```
-
-1. Double-click `Launch OPPW3.bat`, or run `BUILD_EXE.bat` once and open `OPPW3.exe`.
-2. Choose your game folder.
-3. Press **Install / Update**. The first time installs MSYS2 (or updates the one you have) and builds the port.
-4. Press **PLAY**.
 
 ## Reporting bugs
 
