@@ -208,6 +208,9 @@ typedef struct {
     uint32_t fifo_len;
     double pos;
     int source_done, empty_renders;
+    uint32_t submits;        /* block submissions since setup */
+    int stream;              /* fed in pieces: wait longer for late data */
+    int starved;             /* ended only because data was late: late data resumes it */
     /* Envelope */
     EnvPoint env[MAX_ENV];
     uint32_t env_forward, env_release, env_segment, env_position;
@@ -1184,6 +1187,7 @@ static void voice_finish(Voice *v) {
         v->sampler->releasing = 0;
         v->sampler->stopping = 0;
         v->sampler->fade_in = 0;
+        v->sampler->starved = 0;   /* STOP, KILL and the like really end it */
     }
 }
 /* STOP/KILL (and a release without release points) end a playing sampler after one more grain
@@ -1251,7 +1255,10 @@ static void sampler_setup(Voice *v, const ParamHeader *p) {
     s->env_forward = s->env_release = 0;
     s->env_level = 1.0f;
     s->releasing = 0;
+    s->starved = 0;
     s->decoded_samples = s->decoded_bytes = s->user = 0;
+    s->submits = 0;
+    s->stream = 0;
     s->waveform_pointer = NULL;
     v->paused = 0;
     if (!s->fifo) s->fifo = calloc((size_t)FIFO_FRAMES * MAX_CH, sizeof(float));
@@ -1270,8 +1277,21 @@ static void sampler_add_blocks(Voice *v, const ParamHeader *p) {
     const uint8_t *data = (const uint8_t *)ptr_at(p, 8);
     uint32_t flags = u32_at(p, 16), count = u32_at(p, 20);
     const GuestBlock *blocks = (const GuestBlock *)ptr_at(p, 24);
-    (void)flags;
     if (!data || !blocks) return;
+    if (++s->submits >= 2 || count >= 2) s->stream = 1;
+    if (v->state == ST_FREE && s->starved && (flags & 1u)) {
+        /* A music stream whose next piece arrived late (a stall while loading): carry on. */
+        v->state = ST_PLAYING;
+        v->paused = 0;
+        s->starved = 0;
+        s->stream = 1;
+        s->empty_renders = 0;
+        s->fade_in = 1;
+    }
+    if (v->state == ST_FREE) {   /* these blocks will never play: report it */
+        static unsigned late;
+        if (late < 20) { ++late; printf("NGS2: data for an ended voice (flags 0x%x, %u blocks, stream %d)\n", flags, count, s->stream); }
+    }
     if (v->state == ST_PLAYING && (s->empty_renders || (s->source_done && s->count == 0))) ++stat_underruns; /* data came late */
     if (s->source_done && s->count == 0) s->source_done = 0;  /* more data for a starved stream */
     for (uint32_t i = 0; i < count && i < MAX_BLOCKS; ++i) {
@@ -1739,6 +1759,15 @@ static float envelope_next(Sampler *s, int *done) {
     return s->env_level;
 }
 
+/* Renders a starved stream waits for more data before its voice ends. A workaround (docs/PARKING.md):
+ * TLG_NGS2_STREAM_WAIT_MS, default 2000, 0 = the short grace used for every other voice. */
+static int stream_grace(const System *sys) {
+    static int ms = -1;
+    if (ms < 0) { const char *e = env("NGS2_STREAM_WAIT_MS"); ms = e && *e ? atoi(e) : 2000; if (ms < 0) ms = 0; if (ms > 60000) ms = 60000; }
+    int renders = (int)((uint64_t)ms * sys->rate / 1000u / sys->grain);
+    return renders > END_GRACE_RENDERS ? renders : END_GRACE_RENDERS;
+}
+
 /* Renders `n` frames of a playing sampler voice into planar `out`; returns frames written. */
 static uint32_t sampler_render(Voice *v, uint32_t n, float out[MAX_CH][MAX_GRAIN]) {
     Sampler *s = v->sampler;
@@ -1780,7 +1809,7 @@ static uint32_t sampler_render(Voice *v, uint32_t n, float out[MAX_CH][MAX_GRAIN
     if (ended == 2) voice_finish(v);
     else if (ended == 1 || (s->source_done && (uint32_t)s->pos >= s->fifo_len)) {
         /* Out of data: a stream may still queue blocks for a moment (reported as EMPTY). */
-        if (s->count == 0 && ++s->empty_renders > END_GRACE_RENDERS) voice_finish(v);
+        if (s->count == 0 && ++s->empty_renders > (s->stream ? stream_grace(v->rack->system) : END_GRACE_RENDERS)) { voice_finish(v); s->starved = 1; }
         else if (s->count) { s->source_done = 0; s->empty_renders = 0; }
         if (v->state != ST_FREE) ++stat_starved;
     } else s->empty_renders = 0;
